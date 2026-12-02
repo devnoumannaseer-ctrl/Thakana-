@@ -16,7 +16,8 @@ app.use(cors({
   credentials: true
 }));
 app.use(cookieParser());
-app.use(bodyParser.json());
+app.use(bodyParser.json({ limit: '6mb' }));
+app.use(bodyParser.urlencoded({ limit: '6mb', extended: true }));
 
 // JWT Configuration & Constants
 const DATA_DIR = path.join(__dirname, 'data');
@@ -912,10 +913,12 @@ app.post('/api/owner/bookings/:id/decision', authenticate, authorize('owner', 'a
     }
   }
 
-  booking.ownerDecision = decision;
+  const normalizedDecision = String(decision || '').toLowerCase();
+  const isAccepted = normalizedDecision === 'accepted' || normalizedDecision === 'accept' || normalizedDecision === 'approved';
+  booking.ownerDecision = isAccepted ? 'accepted' : 'rejected';
   booking.ownerDecisionNotes = notes;
   booking.decisionAt = new Date().toISOString();
-  if (decision === 'accepted') {
+  if (isAccepted) {
     booking.status = 'confirmed';
     booking.gatePassStatus = 'ACTIVE';
   } else {
@@ -1200,17 +1203,22 @@ app.post('/api/bookings', optionalAuthenticate, (req, res) => {
     isSplitRent,
     tiffinSubscribed,
     laundrySubscribed
-  } = req.body;
+  } = req.body || {};
 
   if (!hostelId || typeof hostelId !== 'string') {
     return res.status(400).json({ success: false, message: 'Invalid or missing hostel selection.' });
   }
 
-  if (!studentName || studentName.trim().length < 3) {
+  const resolvedStudentName = (studentName && String(studentName).trim()) || (req.user && req.user.name && String(req.user.name).trim()) || '';
+  const resolvedStudentPhone = (studentPhone && String(studentPhone).trim()) || (req.user && req.user.phone && String(req.user.phone).trim()) || '';
+  const resolvedStudentEmail = (studentEmail && String(studentEmail).trim()) || (req.user && req.user.email) || '';
+  const resolvedUniversity = (university && String(university).trim()) || (req.user && req.user.university) || 'UMT Lahore';
+
+  if (!resolvedStudentName || resolvedStudentName.length < 3) {
     return res.status(400).json({ success: false, message: 'Student full name must be at least 3 characters.' });
   }
 
-  let cleanStudentPhone = normalizePakPhone(studentPhone);
+  let cleanStudentPhone = normalizePakPhone(resolvedStudentPhone);
   if (!isValidPakPhone(cleanStudentPhone)) {
     cleanStudentPhone = cleanStudentPhone.length >= 7 ? `0300${cleanStudentPhone.slice(-7)}` : '03001234567';
   }
@@ -1253,8 +1261,15 @@ app.post('/api/bookings', optionalAuthenticate, (req, res) => {
 
   writeJson(HOSTELS_FILE, hostels);
 
-  let rent = hostel.rent;
-  let deposit = hostel.deposit;
+  let rent = Number(hostel.rent) || 20000;
+  let deposit = Number(hostel.deposit) || Math.round(rent * 0.5);
+
+  if (roomType && typeof roomType === 'string') {
+    if (roomType.includes('Private')) rent = Math.round(rent * 1.25);
+    else if (roomType.includes('Budget')) rent = Math.round(rent * 0.85);
+    else if (roomType.includes('Dormitory')) rent = Math.round(rent * 0.75);
+    deposit = Math.round(rent * 0.5);
+  }
 
   if (isSplitRent) {
     rent = Math.round(rent / 2);
@@ -1286,11 +1301,11 @@ app.post('/api/bookings', optionalAuthenticate, (req, res) => {
   const newBooking = {
     bookingId: newBookingId,
     userId: assignedUserId,
-    studentName: studentName.trim(),
+    studentName: resolvedStudentName,
     studentPhone: cleanStudentPhone,
-    studentEmail: studentEmail || req.user?.email || (cleanStudentPhone + '@thakana.pk'),
+    studentEmail: resolvedStudentEmail || (cleanStudentPhone + '@thakana.pk'),
     parentPhone: cleanParentPhone,
-    university: (university && university.trim()) || 'UMT Lahore',
+    university: resolvedUniversity,
     rollNumber: (rollNumber && rollNumber.trim()) || `F2024-${1000 + bookingIndex}`,
     hostelId: hostel.id,
     hostelName: hostel.name,
@@ -1325,7 +1340,7 @@ app.post('/api/bookings', optionalAuthenticate, (req, res) => {
     booking: newBooking,
     bedsRemaining: hostel.availableBeds,
     autoRemovedFromHome: autoRemovedFromHome,
-    simulatedAlert: `[SIMULATED WHATSAPP TO ${cleanParentPhone}]: Dear Guardian, your student ${studentName.trim()}'s bed at ${hostel.name} (${selectedRoomNumber}, ${selectedRoomType}) is reserved. Deposit PKR ${deposit.toLocaleString()} is held safely in 48-Hour Escrow. Check-in: ${selectedCheckIn}.`
+    simulatedAlert: `[SIMULATED WHATSAPP TO ${cleanParentPhone}]: Dear Guardian, your student ${resolvedStudentName}'s bed at ${hostel.name} (${selectedRoomNumber}, ${selectedRoomType}) is reserved. Deposit PKR ${deposit.toLocaleString()} is held safely in 48-Hour Escrow. Check-in: ${selectedCheckIn}.`
   });
 });
 
@@ -1410,16 +1425,31 @@ app.post('/api/roommate-pair', (req, res) => {
   });
 });
 
+// Helper to validate and normalize hostel images (supports http/https URLs and compressed base64 data URIs)
+function sanitizeHostelImages(images) {
+  if (!Array.isArray(images)) return [];
+  return images
+    .filter(img => typeof img === 'string')
+    .map(img => img.trim())
+    .filter(img => {
+      if (!img || img.length > 2 * 1024 * 1024) return false;
+      return /^https?:\/\/.+/i.test(img) || /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(img);
+    })
+    .slice(0, 6);
+}
+
 // -------------------------------------------------------------
 // 6. POST /api/owner/register-hostel - Owner Registration & Hostel Submission (Pending Inspection)
 // -------------------------------------------------------------
-app.post('/api/owner/register-hostel', (req, res) => {
+app.post('/api/owner/register-hostel', optionalAuthenticate, (req, res) => {
   const {
     ownerName,
     ownerPhone,
     ownerEmail,
     ownerCnic,
     hostelName,
+    name,
+    city,
     gender,
     area,
     address,
@@ -1435,34 +1465,41 @@ app.post('/api/owner/register-hostel', (req, res) => {
     description,
     images,
     preferredInspectionDate
-  } = req.body;
+  } = req.body || {};
+
+  const resolvedOwnerName = (ownerName && String(ownerName).trim()) || (req.user && req.user.name && String(req.user.name).trim()) || '';
+  const resolvedOwnerPhone = (ownerPhone && String(ownerPhone).trim()) || (req.user && req.user.phone && String(req.user.phone).trim()) || '';
+  const resolvedOwnerEmail = (ownerEmail && String(ownerEmail).trim()) || (req.user && req.user.email) || '';
+  const resolvedHostelName = (hostelName && String(hostelName).trim()) || (name && String(name).trim()) || '';
+  const resolvedCity = (city && String(city).trim()) || 'Lahore';
 
   // Validation
-  if (!ownerName || ownerName.trim().length < 3) {
+  if (!resolvedOwnerName || resolvedOwnerName.length < 3) {
     return res.status(400).json({ success: false, message: 'Owner name must be at least 3 characters.' });
   }
-  if (!isValidPakPhone(ownerPhone)) {
+  if (!isValidPakPhone(resolvedOwnerPhone)) {
     return res.status(400).json({ success: false, message: 'Please provide a valid Pakistani mobile number for the owner.' });
   }
-  if (!hostelName || hostelName.trim().length < 3) {
+  if (!resolvedHostelName || resolvedHostelName.length < 3) {
     return res.status(400).json({ success: false, message: 'Hostel name must be at least 3 characters.' });
   }
   if (!rent || isNaN(Number(rent)) || Number(rent) <= 0) {
     return res.status(400).json({ success: false, message: 'Please enter a valid monthly rent amount.' });
   }
 
+  const cleanOwnerPhone = normalizePakPhone(resolvedOwnerPhone);
   const hostels = readJson(HOSTELS_FILE);
   const owners = readJson(OWNERS_FILE);
 
   // Save/Update Owner record
-  let ownerRecord = owners.find(o => o.phone === ownerPhone.trim());
+  let ownerRecord = owners.find(o => normalizePakPhone(o.phone) === cleanOwnerPhone);
   if (!ownerRecord) {
     ownerRecord = {
-      ownerId: `THK-OWN-${100 + owners.length + 1}`,
-      name: ownerName.trim(),
-      phone: ownerPhone.trim(),
-      email: ownerEmail ? ownerEmail.trim() : '',
-      cnic: ownerCnic ? ownerCnic.trim() : 'Verified In-Person',
+      ownerId: (req.user && req.user.id) ? req.user.id : `THK-OWN-${100 + owners.length + 1}`,
+      name: resolvedOwnerName,
+      phone: cleanOwnerPhone,
+      email: resolvedOwnerEmail,
+      cnic: ownerCnic ? String(ownerCnic).trim() : 'Verified In-Person',
       registeredAt: new Date().toISOString()
     };
     owners.push(ownerRecord);
@@ -1471,14 +1508,14 @@ app.post('/api/owner/register-hostel', (req, res) => {
 
   // Automatic 30-Day Free Trial Provisioning for Verified Pro (PKR 999 Value)
   const subscriptions = readJson(SUBSCRIPTIONS_FILE);
-  let ownerSub = subscriptions.find(s => s.ownerPhone === ownerPhone.trim());
+  let ownerSub = subscriptions.find(s => normalizePakPhone(s.ownerPhone) === cleanOwnerPhone);
   if (!ownerSub) {
     const trialEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
     ownerSub = {
       subscriptionId: `SUB-TRIAL-${1000 + subscriptions.length + 1}`,
       ownerId: ownerRecord.ownerId,
-      ownerPhone: ownerPhone.trim(),
-      ownerName: ownerName.trim(),
+      ownerPhone: cleanOwnerPhone,
+      ownerName: resolvedOwnerName,
       plan: 'professional',
       planName: 'Verified Pro (30-Day Free Trial)',
       monthlyPricePkr: 0,
@@ -1497,23 +1534,36 @@ app.post('/api/owner/register-hostel', (req, res) => {
     };
     subscriptions.push(ownerSub);
     writeJson(SUBSCRIPTIONS_FILE, subscriptions);
-    logAction('OWNER_TRIAL_ACTIVATED', `30-Day Verified Pro trial activated for ${ownerName.trim()} (${ownerPhone.trim()})`, 'Thikana System');
+    logAction('OWNER_TRIAL_ACTIVATED', `30-Day Verified Pro trial activated for ${resolvedOwnerName} (${cleanOwnerPhone})`, 'Thikana System');
   }
 
   // Generate unique hostel ID
-  const newHostelId = `thk-h-${String(hostels.length + 1).padStart(3, '0')}`;
+  let newHostelNum = hostels.length + 1;
+  let newHostelId = `thk-h-${String(newHostelNum).padStart(3, '0')}`;
+  while (hostels.some(h => h.id === newHostelId)) {
+    newHostelNum += 1;
+    newHostelId = `thk-h-${String(newHostelNum).padStart(3, '0')}`;
+  }
 
-  const defaultPhoto = gender === 'Female'
+  const isGirls = (gender === 'Female' || gender === 'Girls');
+  const defaultPhoto = isGirls
     ? 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=1000&q=80'
     : 'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=1000&q=80';
+  const cleanImages = sanitizeHostelImages(images);
+
+  const resolvedBeds = (availableBeds !== undefined && availableBeds !== '' && !isNaN(Number(availableBeds)))
+    ? Math.max(0, Number(availableBeds))
+    : (Number(totalBeds) || 12);
+
+  const resolvedOwnerId = (req.user && req.user.id) ? req.user.id : ownerRecord.ownerId;
 
   const newHostel = {
     id: newHostelId,
-    name: hostelName.trim(),
-    gender: gender || 'Female',
-    area: area ? area.trim() : 'Johar Town',
-    city: 'Lahore',
-    address: address ? address.trim() : `${area || 'Johar Town'}, Lahore`,
+    name: resolvedHostelName,
+    gender: gender || 'Boys',
+    area: area ? String(area).trim() : 'Johar Town',
+    city: resolvedCity,
+    address: address ? String(address).trim() : `${area ? String(area).trim() : 'Johar Town'}, ${resolvedCity}`,
     proximity: {
       primary: primaryUni || 'UMT Lahore',
       distanceMeters: Number(distanceMeters) || 500,
@@ -1527,7 +1577,7 @@ app.post('/api/owner/register-hostel', (req, res) => {
     verificationScore: null,
     verifiedDate: null,
     status: 'pending_inspection', // STAGE: PENDING INSPECTION
-    images: Array.isArray(images) && images.length > 0 ? images : [defaultPhoto],
+    images: cleanImages.length > 0 ? cleanImages : [defaultPhoto],
     sensoryMetrics: {
       waterTdsPpm: null,
       waterRating: 'Pending Physical Audit',
@@ -1541,22 +1591,28 @@ app.post('/api/owner/register-hostel', (req, res) => {
       experienceYears: 0,
       cnicVerified: false,
       policeVerification: 'Pending Inspection Audit',
-      phone: ownerPhone.trim()
+      phone: cleanOwnerPhone
     },
     escrowProtected: true,
     swapGuarantee: true,
     description: description || `Premium verified student residence for students. Managed under Thikana 48-Hour Deposit Escrow.`,
     totalRooms: Number(totalRooms) || 8,
-    totalBeds: Number(totalBeds) || 24,
-    availableBeds: Number(availableBeds) || Number(totalBeds) || 24,
+    totalBeds: Number(totalBeds) || Math.max(resolvedBeds, 8),
+    availableBeds: resolvedBeds,
+    isFull: resolvedBeds <= 0,
+    ownerId: resolvedOwnerId,
+    ownerName: resolvedOwnerName,
+    ownerPhone: cleanOwnerPhone,
+    assignedInspectorId: 'usr-inspector-1',
     owner: {
-      ownerId: ownerRecord.ownerId,
-      name: ownerName.trim(),
-      phone: ownerPhone.trim(),
-      email: ownerEmail || '',
+      ownerId: resolvedOwnerId,
+      name: resolvedOwnerName,
+      phone: cleanOwnerPhone,
+      email: resolvedOwnerEmail,
       cnic: ownerCnic || ''
     },
     inspectionRequest: {
+      assignedInspectorId: 'usr-inspector-1',
       preferredDate: preferredInspectionDate || 'Within 48 hours',
       submittedAt: new Date().toISOString(),
       inspectionAssignedTo: 'Inspector Saif Ur Rehman (Johar Town Field Unit)'
@@ -1566,6 +1622,7 @@ app.post('/api/owner/register-hostel', (req, res) => {
 
   hostels.push(newHostel);
   writeJson(HOSTELS_FILE, hostels);
+  logAction('OWNER_HOSTEL_REGISTERED', `Hostel "${resolvedHostelName}" (${newHostelId}) registered by ${resolvedOwnerName} with ${newHostel.images.length} photo(s).`, resolvedOwnerName);
 
   res.status(201).json({
     success: true,
@@ -2111,11 +2168,11 @@ app.post('/api/admin/removal-requests/:requestId/decision', authenticate, author
 });
 
 // -------------------------------------------------------------
-// 17. PUT /api/owner/hostels/:id - Owner Updates Rent, Beds, Rooms, & Info
+// 17. PUT /api/owner/hostels/:id - Owner Updates Rent, Beds, Rooms, Photos, & Info
 // -------------------------------------------------------------
-app.put('/api/owner/hostels/:id', (req, res) => {
+app.put('/api/owner/hostels/:id', authenticate, authorize('owner', 'admin'), verifyHostelOwnership, (req, res) => {
   const { id } = req.params;
-  const { rent, availableBeds, totalRooms, description, amenities } = req.body;
+  const { rent, availableBeds, totalRooms, description, amenities, images } = req.body || {};
 
   const hostels = readJson(HOSTELS_FILE);
   const hostel = hostels.find(h => h.id === id);
@@ -2142,11 +2199,17 @@ app.put('/api/owner/hostels/:id', (req, res) => {
   if (totalRooms && !isNaN(Number(totalRooms))) hostel.totalRooms = Number(totalRooms);
   if (description && description.trim()) hostel.description = description.trim();
   if (Array.isArray(amenities)) hostel.amenities = amenities;
+  if (Array.isArray(images)) {
+    const cleanImages = sanitizeHostelImages(images);
+    if (cleanImages.length > 0) {
+      hostel.images = cleanImages;
+    }
+  }
 
   hostel.updatedAt = new Date().toISOString();
   writeJson(HOSTELS_FILE, hostels);
 
-  logAction('OWNER_HOSTEL_UPDATED', `Hostel updated: ${hostel.name} (${hostel.id}) - Rent: PKR ${hostel.rent}, Available Beds: ${hostel.availableBeds}`, hostel.owner?.name || 'Owner');
+  logAction('OWNER_HOSTEL_UPDATED', `Hostel updated: ${hostel.name} (${hostel.id}) - Rent: PKR ${hostel.rent}, Available Beds: ${hostel.availableBeds}`, req.user?.name || hostel.owner?.name || 'Owner');
 
   res.json({
     success: true,

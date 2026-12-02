@@ -424,6 +424,17 @@
           <form onsubmit="submitDashBooking(event)" class="space-y-3.5 text-xs">
             <input type="hidden" id="dashModalHostelId">
 
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Student Full Name *</label>
+                <input type="text" id="dashModalStudentName" required minlength="3" placeholder="e.g. Muhammad Ahmed" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-800 focus:outline-none focus:border-blue-600">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Mobile Phone *</label>
+                <input type="tel" id="dashModalStudentPhone" required placeholder="03001234567" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-800 focus:outline-none focus:border-blue-600">
+              </div>
+            </div>
+
             <div>
               <label class="block font-bold text-slate-700 mb-1">Room Sharing Preference *</label>
               <select id="dashModalRoomType" onchange="updateDashModalPricing()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-800 focus:outline-none focus:border-blue-600">
@@ -1301,7 +1312,7 @@
                   <span class="text-[10px] text-slate-400 uppercase font-bold block">Monthly Rent</span>
                   <strong class="text-base font-black text-slate-900">Rs ${Number(h.rent || 20000).toLocaleString()}</strong>
                 </div>
-                <button onclick="openDashBookingModal('${h.id}', '${h.name.replace(/'/g, '')}', '${h.area || h.city}', ${h.rent || 20000})" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-sm transition flex items-center gap-1.5">
+                <button onclick="openDashBookingModal('${h.id}', '${String(h.name || '').replace(/'/g, '')}', '${String(h.area || h.city || '').replace(/'/g, '')}', ${h.rent || 20000})" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-sm transition flex items-center gap-1.5">
                   <span>Reserve Bed</span>
                   <i class="ph-bold ph-arrow-right text-xs"></i>
                 </button>
@@ -1320,6 +1331,12 @@
       document.getElementById('dashModalHostelId').value = hostelId;
       document.getElementById('dashModalHostelName').innerText = name;
       document.getElementById('dashModalHostelAddress').innerText = address;
+
+      // Pre-fill authenticated student name & phone
+      const nameInput = document.getElementById('dashModalStudentName');
+      const phoneInput = document.getElementById('dashModalStudentPhone');
+      if (nameInput) nameInput.value = (currentUser && currentUser.name) ? currentUser.name : '';
+      if (phoneInput) phoneInput.value = (currentUser && currentUser.phone) ? currentUser.phone : '';
 
       // Set default date to tomorrow
       const d = new Date();
@@ -1356,13 +1373,20 @@
 
     async function submitDashBooking(e) {
       e.preventDefault();
+      const hostelId = document.getElementById('dashModalHostelId').value;
+      const studentName = (document.getElementById('dashModalStudentName')?.value || currentUser?.name || '').trim();
+      const studentPhone = (document.getElementById('dashModalStudentPhone')?.value || currentUser?.phone || '').trim();
+      const roomType = document.getElementById('dashModalRoomType').value;
+      const checkInDate = document.getElementById('dashModalCheckInDate').value;
+
+      if (studentName.length < 3) {
+        alert('Booking error: Student full name must be at least 3 characters.');
+        return;
+      }
+
       const btn = document.getElementById('btnSubmitDashBooking');
       btn.disabled = true;
       btn.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Submitting Reservation...';
-
-      const hostelId = document.getElementById('dashModalHostelId').value;
-      const roomType = document.getElementById('dashModalRoomType').value;
-      const checkInDate = document.getElementById('dashModalCheckInDate').value;
 
       try {
         const res = await fetch(API_BASE + '/api/bookings', {
@@ -1374,6 +1398,10 @@
           },
           body: JSON.stringify({
             hostelId,
+            studentName,
+            studentPhone,
+            studentEmail: currentUser?.email || '',
+            university: currentSelectedUni || currentUser?.university || 'UMT Lahore',
             roomType,
             checkInDate,
             roomNumber: 'Room 102',
@@ -1385,7 +1413,7 @@
         const data = await res.json();
         if (res.ok && data.success) {
           closeDashBookingModal();
-          alert('🎉 Booking Submitted Successfully!\n\nBooking ID: ' + (data.booking?.id || 'THK-BKG') + '\nStatus: Pending Owner Approval.\nYour deposit is protected by 48-Hour Escrow.');
+          alert('🎉 Booking Submitted Successfully!\n\nBooking ID: ' + (data.booking?.bookingId || data.booking?.id || 'THK-BKG') + '\nStatus: Pending Owner Approval.\nYour deposit is protected by 48-Hour Escrow.');
           // Refresh overview and bookings
           loadDashboardOverview();
           loadStudentBookings();

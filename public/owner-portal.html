@@ -213,8 +213,13 @@
 
           <form id="ownerListingForm" onsubmit="handleOwnerListing(event)" class="space-y-3 text-xs">
             <div>
+              <label class="block font-bold text-slate-700 mb-1">Owner / Manager Full Name *</label>
+              <input type="text" id="ownerNameInput" required minlength="3" placeholder="e.g. Malik Tariq Mehmood" class="w-full bg-[#f8f7fc] border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#5f4a9a]">
+            </div>
+
+            <div>
               <label class="block font-bold text-slate-700 mb-1">Hostel / Residency Name *</label>
-              <input type="text" id="hostelName" required placeholder="e.g. Al-Hamd Executive Boys Hostel" class="w-full bg-[#f8f7fc] border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#5f4a9a]">
+              <input type="text" id="hostelName" required minlength="3" placeholder="e.g. Al-Hamd Executive Boys Hostel" class="w-full bg-[#f8f7fc] border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#5f4a9a]">
             </div>
 
             <div class="grid grid-cols-2 gap-2">
@@ -225,6 +230,7 @@
                   <option value="Islamabad">Islamabad</option>
                   <option value="Rawalpindi">Rawalpindi</option>
                   <option value="Karachi">Karachi</option>
+                  <option value="Peshawar">Peshawar</option>
                   <option value="Faisalabad">Faisalabad</option>
                 </select>
               </div>
@@ -238,6 +244,20 @@
             </div>
 
             <div>
+              <label class="block font-bold text-slate-700 mb-1">Nearest University *</label>
+              <select id="hostelPrimaryUni" required class="w-full bg-[#f8f7fc] border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none">
+                <option value="UMT">UMT (Johar Town, Lahore)</option>
+                <option value="UCP">UCP (Township, Lahore)</option>
+                <option value="FAST">FAST-NUCES</option>
+                <option value="PU">Punjab University (PU)</option>
+                <option value="LUMS">LUMS (DHA Phase 5)</option>
+                <option value="COMSATS">COMSATS</option>
+                <option value="NUST">NUST (Islamabad)</option>
+                <option value="NED">NED University (Karachi)</option>
+              </select>
+            </div>
+
+            <div>
               <label class="block font-bold text-slate-700 mb-1">Area / Landmark *</label>
               <input type="text" id="hostelArea" required placeholder="e.g. Johar Town Block R, 3 min to UMT" class="w-full bg-[#f8f7fc] border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#5f4a9a]">
             </div>
@@ -245,11 +265,11 @@
             <div class="grid grid-cols-3 gap-2">
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Rent (Rs) *</label>
-                <input type="number" id="hostelRent" required placeholder="24000" class="w-full bg-[#f8f7fc] border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none">
+                <input type="number" id="hostelRent" required min="1000" placeholder="24000" class="w-full bg-[#f8f7fc] border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none">
               </div>
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Deposit (Rs) *</label>
-                <input type="number" id="hostelDeposit" required placeholder="12000" class="w-full bg-[#f8f7fc] border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none">
+                <input type="number" id="hostelDeposit" required min="0" placeholder="12000" class="w-full bg-[#f8f7fc] border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none">
               </div>
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Beds *</label>
@@ -262,6 +282,30 @@
               <input type="tel" id="ownerPhone" required placeholder="03001234567" class="w-full bg-[#f8f7fc] border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none">
             </div>
 
+            <!-- HOSTEL PHOTOS UPLOAD & URL SECTION -->
+            <div class="pt-1">
+              <div class="flex items-center justify-between mb-1">
+                <label class="block font-bold text-slate-700">Hostel Photos (Rooms, Exterior, Mess)</label>
+                <span id="newPhotoCountLabel" class="text-[10px] font-bold text-[#5f4a9a]">0 / 5 selected</span>
+              </div>
+
+              <label for="hostelPhotosInput" class="flex flex-col items-center justify-center gap-1 p-3.5 rounded-2xl border-2 border-dashed border-[#5f4a9a]/35 bg-[#f8f7fc] hover:bg-[#f0edfb] cursor-pointer transition text-center">
+                <i class="ph-bold ph-camera-plus text-xl text-[#5f4a9a]"></i>
+                <span class="font-bold text-slate-700">Click to Upload Hostel Photos</span>
+                <span class="text-[10px] text-slate-400">Select up to 5 images (JPG, PNG, WEBP &bull; Auto-compressed)</span>
+                <input type="file" id="hostelPhotosInput" accept="image/*" multiple class="hidden" onchange="handleNewHostelPhotoFiles(event)">
+              </label>
+
+              <div class="flex gap-1.5 mt-2">
+                <input type="url" id="hostelPhotoUrlInput" placeholder="Or paste an image URL (https://...)" class="flex-1 bg-[#f8f7fc] border border-slate-200 rounded-xl px-3 py-1.5 text-[11px] font-medium text-slate-700 focus:outline-none focus:border-[#5f4a9a]">
+                <button type="button" onclick="addNewHostelPhotoUrl()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-[11px] transition shrink-0">
+                  Add URL
+                </button>
+              </div>
+
+              <div id="newHostelPhotosPreview" class="grid grid-cols-3 gap-2 mt-2"></div>
+            </div>
+
             <button type="submit" id="submitListingBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-sm flex items-center justify-center gap-1.5 mt-2">
               <i class="ph-bold ph-check-circle"></i> Register Property Under My Account
             </button>
@@ -272,6 +316,53 @@
     </div>
 
   </main>
+
+  <!-- EDIT HOSTEL PHOTOS MODAL -->
+  <div id="editPhotosModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <button type="button" onclick="closeEditPhotosModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+        <i class="ph-bold ph-x text-base"></i>
+      </button>
+
+      <div class="mb-4">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-[#5f4a9a] bg-[#f0edfb] px-2.5 py-0.5 rounded-full">Property Gallery</span>
+        <h3 id="editPhotosHostelName" class="text-lg font-black text-slate-900 mt-1">Manage Hostel Photos</h3>
+        <p class="text-xs text-slate-500">Upload room, building, and dining photos for students to preview.</p>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-slate-700">Current &amp; New Photos</span>
+          <span id="editPhotoCountLabel" class="text-[11px] font-bold text-[#5f4a9a]">0 / 6 photos</span>
+        </div>
+
+        <label for="editPhotosFileInput" class="flex flex-col items-center justify-center gap-1 p-4 rounded-2xl border-2 border-dashed border-[#5f4a9a]/35 bg-[#f8f7fc] hover:bg-[#f0edfb] cursor-pointer transition text-center">
+          <i class="ph-bold ph-camera-plus text-2xl text-[#5f4a9a]"></i>
+          <span class="font-bold text-slate-700">Upload More Photos</span>
+          <span class="text-[10px] text-slate-400">Select multiple images from phone or PC (auto-compressed)</span>
+          <input type="file" id="editPhotosFileInput" accept="image/*" multiple class="hidden" onchange="handleEditPhotoFiles(event)">
+        </label>
+
+        <div class="flex gap-1.5">
+          <input type="url" id="editPhotoUrlInput" placeholder="Or paste photo URL (https://...)" class="flex-1 bg-[#f8f7fc] border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:border-[#5f4a9a]">
+          <button type="button" onclick="addEditPhotoUrl()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs transition shrink-0">
+            Add URL
+          </button>
+        </div>
+
+        <div id="editPhotosPreviewGrid" class="grid grid-cols-3 gap-2.5 pt-1"></div>
+
+        <div class="flex gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeEditPhotosModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+            Cancel
+          </button>
+          <button type="button" id="btnSaveEditedPhotos" onclick="saveEditedPhotos()" class="flex-1 py-2.5 rounded-xl bg-[#5f4a9a] hover:bg-[#4d3b7e] text-white font-bold text-xs transition shadow-sm flex items-center justify-center gap-1.5">
+            <i class="ph-bold ph-floppy-disk"></i> Save Hostel Photos
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- FROZEN BOTTOM NAVIGATION DOCK -->
   <div id="frozenBottomDock" class="fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-[#e8e4f0] px-4 py-2 flex justify-around items-center text-[11px] font-bold text-slate-500 shadow-2xl">
@@ -354,6 +445,10 @@
     function initOwnerUI() {
       document.getElementById('ownerNameDisplay').innerText = currentOwner.name || 'Owner';
       document.getElementById('ownerIdDisplay').innerText = currentOwner.id || 'usr-owner-1';
+      const ownerNameInput = document.getElementById('ownerNameInput');
+      const ownerPhoneInput = document.getElementById('ownerPhone');
+      if (ownerNameInput && !ownerNameInput.value) ownerNameInput.value = currentOwner.name || '';
+      if (ownerPhoneInput && !ownerPhoneInput.value) ownerPhoneInput.value = currentOwner.phone || '';
       loadOwnerDashboard();
     }
 
@@ -415,6 +510,8 @@
           const beds = h.availableBeds !== undefined ? h.availableBeds : 0;
           const isFull = beds <= 0;
           const status = h.status || 'approved';
+          const imgs = Array.isArray(h.images) ? h.images : [];
+          const coverImg = imgs[0] || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=400&q=80';
 
           let statusTag = '';
           if (status === 'removed_by_admin') {
@@ -428,14 +525,25 @@
           }
 
           return `
-            <div class="p-4 rounded-2xl bg-[#f8f7fc] border border-slate-200 space-y-2">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <h4 class="font-extrabold text-sm text-slate-900 truncate">${h.name}</h4>
-                    ${statusTag}
+            <div class="p-4 rounded-2xl bg-[#f8f7fc] border border-slate-200 space-y-2.5">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-start gap-3 min-w-0">
+                  <img src="${coverImg}" alt="${h.name}" class="w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0 bg-slate-200" onerror="this.src='https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=400&q=80'">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <h4 class="font-extrabold text-sm text-slate-900 truncate">${h.name}</h4>
+                      ${statusTag}
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">${h.area}, ${h.city} &bull; <strong class="text-slate-700">Rs ${Number(h.rent).toLocaleString()}</strong>/mo</p>
+                    <div class="flex items-center gap-2 mt-1">
+                      <span class="text-[10px] font-semibold text-slate-500 flex items-center gap-1">
+                        <i class="ph-bold ph-images text-[#5f4a9a]"></i> ${imgs.length} Photo(s)
+                      </span>
+                      <button type="button" onclick="openEditPhotosModal('${h.id}')" class="text-[10px] font-bold text-[#5f4a9a] hover:underline flex items-center gap-1">
+                        <i class="ph-bold ph-camera-plus"></i> Add / Edit Photos
+                      </button>
+                    </div>
                   </div>
-                  <p class="text-xs text-slate-500 mt-0.5">${h.area}, ${h.city} &bull; <strong class="text-slate-700">Rs ${Number(h.rent).toLocaleString()}</strong>/mo</p>
                 </div>
                 <div class="text-right shrink-0">
                   <span class="text-[10px] font-mono text-slate-400 block">${h.id}</span>
@@ -549,16 +657,16 @@
                 </div>
                 <div>
                   <span class="text-slate-400 block text-[10px]">Monthly Rent:</span>
-                  <strong>Rs ${Number(b.rent || 0).toLocaleString()}</strong>
+                  <strong>Rs ${Number(b.monthlyRent || b.rentAmount || b.rent || 0).toLocaleString()}</strong>
                 </div>
               </div>
 
               ${isPending ? `
                 <div class="grid grid-cols-2 gap-2 pt-1">
-                  <button onclick="decideBooking('${b.id}', 'accept')" class="py-1.5 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs transition flex items-center justify-center gap-1 shadow-sm">
+                  <button onclick="decideBooking('${b.bookingId || b.id}', 'accepted')" class="py-1.5 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs transition flex items-center justify-center gap-1 shadow-sm">
                     <i class="ph-bold ph-check"></i> Accept Booking
                   </button>
-                  <button onclick="decideBooking('${b.id}', 'reject')" class="py-1.5 px-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg font-bold text-xs transition flex items-center justify-center gap-1 shadow-sm">
+                  <button onclick="decideBooking('${b.bookingId || b.id}', 'rejected')" class="py-1.5 px-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg font-bold text-xs transition flex items-center justify-center gap-1 shadow-sm">
                     <i class="ph-bold ph-x"></i> Reject
                   </button>
                 </div>
@@ -596,22 +704,229 @@
       }
     }
 
-    // 5. REGISTER NEW PROPERTY (CALLS /api/owner/register-hostel)
+    // 5. IMAGE COMPRESSION & PHOTO MANAGEMENT HELPERS
+    let newHostelImages = [];
+    let editingHostelId = null;
+    let editingHostelImages = [];
+
+    function compressImageFile(file, maxDim = 900, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Failed to read image file'));
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Invalid image format'));
+          img.onload = () => {
+            let width = img.width;
+            let height = img.height;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleNewHostelPhotoFiles(e) {
+      const files = Array.from(e.target.files || []);
+      for (const file of files) {
+        if (newHostelImages.length >= 5) {
+          alert('You can add up to 5 photos per hostel.');
+          break;
+        }
+        if (!file.type.startsWith('image/')) continue;
+        try {
+          const dataUrl = await compressImageFile(file);
+          newHostelImages.push(dataUrl);
+        } catch (err) {
+          console.warn('Image compression error:', err);
+        }
+      }
+      e.target.value = '';
+      renderNewHostelPhotosPreview();
+    }
+
+    function addNewHostelPhotoUrl() {
+      const input = document.getElementById('hostelPhotoUrlInput');
+      const url = (input.value || '').trim();
+      if (!url || !/^https?:\/\/.+/i.test(url)) {
+        alert('Please enter a valid image URL starting with http:// or https://');
+        return;
+      }
+      if (newHostelImages.length >= 5) {
+        alert('You can add up to 5 photos per hostel.');
+        return;
+      }
+      newHostelImages.push(url);
+      input.value = '';
+      renderNewHostelPhotosPreview();
+    }
+
+    function removeNewHostelPhoto(idx) {
+      newHostelImages.splice(idx, 1);
+      renderNewHostelPhotosPreview();
+    }
+
+    function renderNewHostelPhotosPreview() {
+      const countEl = document.getElementById('newPhotoCountLabel');
+      const grid = document.getElementById('newHostelPhotosPreview');
+      if (countEl) countEl.innerText = `${newHostelImages.length} / 5 selected`;
+      if (!grid) return;
+
+      grid.innerHTML = newHostelImages.map((src, idx) => `
+        <div class="relative rounded-xl overflow-hidden border border-slate-200 aspect-square bg-slate-100 group">
+          <img src="${src}" alt="Hostel photo ${idx + 1}" class="w-full h-full object-cover">
+          <button type="button" onclick="removeNewHostelPhoto(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center shadow" title="Remove photo">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    // 5b. EDIT PHOTOS MODAL FOR EXISTING PROPERTIES
+    function openEditPhotosModal(hostelId) {
+      const hostel = myPropertiesCache.find(h => h.id === hostelId);
+      if (!hostel) return;
+      editingHostelId = hostelId;
+      editingHostelImages = Array.isArray(hostel.images) ? [...hostel.images] : [];
+      document.getElementById('editPhotosHostelName').innerText = hostel.name;
+      renderEditPhotosPreview();
+      document.getElementById('editPhotosModal').classList.remove('hidden');
+    }
+
+    function closeEditPhotosModal() {
+      document.getElementById('editPhotosModal').classList.add('hidden');
+      editingHostelId = null;
+      editingHostelImages = [];
+    }
+
+    async function handleEditPhotoFiles(e) {
+      const files = Array.from(e.target.files || []);
+      for (const file of files) {
+        if (editingHostelImages.length >= 6) {
+          alert('Maximum 6 photos allowed per property.');
+          break;
+        }
+        if (!file.type.startsWith('image/')) continue;
+        try {
+          const dataUrl = await compressImageFile(file);
+          editingHostelImages.push(dataUrl);
+        } catch (err) {
+          console.warn('Edit image compress failed:', err);
+        }
+      }
+      e.target.value = '';
+      renderEditPhotosPreview();
+    }
+
+    function addEditPhotoUrl() {
+      const input = document.getElementById('editPhotoUrlInput');
+      const url = (input.value || '').trim();
+      if (!url || !/^https?:\/\/.+/i.test(url)) {
+        alert('Please enter a valid image URL starting with http:// or https://');
+        return;
+      }
+      if (editingHostelImages.length >= 6) {
+        alert('Maximum 6 photos allowed per property.');
+        return;
+      }
+      editingHostelImages.push(url);
+      input.value = '';
+      renderEditPhotosPreview();
+    }
+
+    function removeEditPhoto(idx) {
+      editingHostelImages.splice(idx, 1);
+      renderEditPhotosPreview();
+    }
+
+    function renderEditPhotosPreview() {
+      const grid = document.getElementById('editPhotosPreviewGrid');
+      const countEl = document.getElementById('editPhotoCountLabel');
+      if (countEl) countEl.innerText = `${editingHostelImages.length} / 6 photos`;
+      if (!grid) return;
+
+      if (editingHostelImages.length === 0) {
+        grid.innerHTML = '<div class="col-span-full py-6 text-center text-xs text-slate-400">No photos added yet. Upload photos above.</div>';
+        return;
+      }
+
+      grid.innerHTML = editingHostelImages.map((src, idx) => `
+        <div class="relative rounded-xl overflow-hidden border border-slate-200 aspect-square bg-slate-100">
+          <img src="${src}" alt="Property photo ${idx + 1}" class="w-full h-full object-cover">
+          <button type="button" onclick="removeEditPhoto(${idx})" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-black flex items-center justify-center shadow">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    async function saveEditedPhotos() {
+      if (!editingHostelId) return;
+      if (editingHostelImages.length === 0) {
+        alert('Please keep or add at least 1 photo before saving.');
+        return;
+      }
+      const btn = document.getElementById('btnSaveEditedPhotos');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Saving Photos...';
+
+      try {
+        const res = await fetch(API_BASE + '/api/owner/hostels/' + encodeURIComponent(editingHostelId), {
+          method: 'PUT',
+          credentials: 'include',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ images: editingHostelImages })
+        });
+        const json = await res.json();
+        if (res.ok && json.success) {
+          closeEditPhotosModal();
+          alert('✅ Hostel photos updated successfully!');
+          loadProperties();
+        } else {
+          alert('Error saving photos: ' + (json.message || 'Failed'));
+        }
+      } catch (err) {
+        alert('Network error saving photos.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="ph-bold ph-floppy-disk"></i> Save Hostel Photos';
+      }
+    }
+
+    // 5c. REGISTER NEW PROPERTY (CALLS /api/owner/register-hostel)
     async function handleOwnerListing(e) {
       e.preventDefault();
       const btn = document.getElementById('submitListingBtn');
       btn.disabled = true;
       btn.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Submitting...';
 
+      const ownerName = document.getElementById('ownerNameInput').value.trim();
+      const hostelName = document.getElementById('hostelName').value.trim();
+
       const payload = {
-        name: document.getElementById('hostelName').value.trim(),
+        ownerName: ownerName,
+        hostelName: hostelName,
+        name: hostelName,
         city: document.getElementById('hostelCity').value,
         gender: document.getElementById('hostelGender').value,
+        primaryUni: document.getElementById('hostelPrimaryUni').value,
         area: document.getElementById('hostelArea').value.trim(),
         rent: Number(document.getElementById('hostelRent').value),
         deposit: Number(document.getElementById('hostelDeposit').value),
         availableBeds: Number(document.getElementById('hostelBeds').value),
-        ownerPhone: document.getElementById('ownerPhone').value.trim()
+        ownerPhone: document.getElementById('ownerPhone').value.trim(),
+        images: newHostelImages
       };
 
       try {
@@ -624,8 +939,14 @@
 
         const json = await res.json();
         if (json.success) {
-          alert('🎉 Property successfully registered under your account!\n\nIt is now live on Thakana.');
+          alert('🎉 Property successfully registered under your account!\n\n' + (json.message || 'Submitted for verification.'));
           document.getElementById('ownerListingForm').reset();
+          newHostelImages = [];
+          renderNewHostelPhotosPreview();
+          if (currentOwner) {
+            document.getElementById('ownerNameInput').value = currentOwner.name || '';
+            document.getElementById('ownerPhone').value = currentOwner.phone || '';
+          }
           loadProperties();
         } else {
           alert('Error registering property: ' + (json.message || 'Failed'));
