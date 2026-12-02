@@ -514,14 +514,17 @@
           const coverImg = imgs[0] || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=400&q=80';
 
           let statusTag = '';
-          if (status === 'removed_by_admin') {
+          if (status === 'removed_by_admin' || status === 'removed') {
             statusTag = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Delisted by Admin</span>';
           } else if (status === 'pending_inspection') {
             statusTag = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Pending Inspection</span>';
           } else if (isFull) {
             statusTag = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">🔴 Sold Out (Hidden)</span>';
           } else {
-            statusTag = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">🟢 Live on Home (' + beds + ' beds)</span>';
+            statusTag = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">🟢 Live for Students (' + beds + ' beds)</span>';
+            if (h.inspectionStatus === 'pending_inspection') {
+              statusTag += ' <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Inspection Pending</span>';
+            }
           }
 
           return `

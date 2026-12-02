@@ -301,9 +301,9 @@
                 </h3>
                 <p class="text-[11px] text-slate-500 mt-0.5">Top-rated verified properties with open beds.</p>
               </div>
-              <a href="index.html" class="text-xs font-bold text-blue-600 hover:text-blue-700">
+              <button type="button" onclick="switchView('explore'); openUniversityHostels('all', 'All Listed Hostels');" class="text-xs font-bold text-blue-600 hover:text-blue-700">
                 Browse All
-              </a>
+              </button>
             </div>
 
             <div id="recommendedHostelsList" class="space-y-3">
@@ -333,12 +333,17 @@
               </h1>
               <p class="text-xs text-slate-500 mt-0.5">Select your campus to view verified accommodations within walking distance</p>
             </div>
-            <!-- SEARCH UNI -->
-            <div class="relative w-full sm:w-72">
-              <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
-                <i class="ph-bold ph-magnifying-glass"></i>
-              </span>
-              <input type="text" id="uniSearchInput" oninput="filterUniversitiesList()" placeholder="Filter universities (e.g. UCP, FAST...)" class="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-600 shadow-sm transition">
+            <!-- SEARCH UNI & BROWSE ALL -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+              <div class="relative w-full sm:w-64">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                  <i class="ph-bold ph-magnifying-glass"></i>
+                </span>
+                <input type="text" id="uniSearchInput" oninput="filterUniversitiesList()" placeholder="Filter universities (e.g. UCP, FAST...)" class="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-600 shadow-sm transition">
+              </div>
+              <button type="button" onclick="openUniversityHostels('all', 'All Listed Hostels')" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm transition flex items-center justify-center gap-1.5 shrink-0">
+                <i class="ph-bold ph-buildings"></i> View All Hostels
+              </button>
             </div>
           </div>
 
@@ -387,6 +392,85 @@
         </div>
 
       </section>
+
+      <!-- HOSTEL DETAILS MODAL (VIEW FULL PHOTOS, AMENITIES & DETAILS) -->
+      <div id="dashHostelDetailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl relative max-h-[90vh] overflow-y-auto">
+          <button type="button" onclick="closeHostelDetailsModal()" class="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-slate-700 flex items-center justify-center shadow-md transition">
+            <i class="ph-bold ph-x text-base"></i>
+          </button>
+
+          <!-- GALLERY HERO -->
+          <div class="relative h-56 sm:h-64 bg-slate-100 overflow-hidden rounded-t-3xl">
+            <img id="detailModalMainImg" src="" alt="Hostel Photo" class="w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80'">
+            <div class="absolute bottom-3 left-4 flex items-center gap-2 flex-wrap">
+              <span id="detailModalGenderBadge" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-blue-600 text-white shadow">Boys</span>
+              <span id="detailModalVerifiedBadge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500 text-white shadow flex items-center gap-1">
+                <i class="ph-bold ph-shield-check"></i> Verified
+              </span>
+              <span id="detailModalBedsBadge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-white/95 text-slate-800 shadow">0 Beds Open</span>
+            </div>
+          </div>
+
+          <div class="p-6 space-y-4 text-xs">
+            <!-- THUMBNAIL STRIP -->
+            <div id="detailModalThumbs" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+
+            <!-- TITLE & LOCATION -->
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3 border-b border-slate-100">
+              <div>
+                <h3 id="detailModalHostelName" class="text-xl font-black text-slate-900 tracking-tight">Hostel Name</h3>
+                <p class="text-xs text-slate-500 flex items-center gap-1.5 mt-1">
+                  <i class="ph-bold ph-map-pin text-blue-600"></i>
+                  <span id="detailModalHostelLocation">Area, City</span>
+                </p>
+                <p id="detailModalProximity" class="text-[11px] font-semibold text-blue-600 mt-1 flex items-center gap-1">
+                  <i class="ph-bold ph-graduation-cap"></i> <span>Near Campus</span>
+                </p>
+              </div>
+              <div class="sm:text-right shrink-0 bg-slate-50 px-3.5 py-2.5 rounded-2xl border border-slate-200">
+                <span class="text-[10px] font-bold uppercase text-slate-400 block">Monthly Rent</span>
+                <strong id="detailModalRent" class="text-lg font-black text-slate-900">Rs 20,000</strong>
+                <span id="detailModalDeposit" class="block text-[10px] text-blue-600 font-bold">Deposit: Rs 10,000</span>
+              </div>
+            </div>
+
+            <!-- DESCRIPTION -->
+            <div>
+              <h4 class="font-extrabold text-slate-800 mb-1">About This Hostel</h4>
+              <p id="detailModalDescription" class="text-slate-600 leading-relaxed">Verified student accommodation.</p>
+            </div>
+
+            <!-- AMENITIES -->
+            <div>
+              <h4 class="font-extrabold text-slate-800 mb-1.5">Facilities &amp; Amenities</h4>
+              <div id="detailModalAmenities" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- CONTACT & ESCROW INFO -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                <span class="text-[10px] font-bold text-slate-400 uppercase block">Hostel / Warden Contact</span>
+                <strong id="detailModalContact" class="text-xs font-extrabold text-slate-800 mt-0.5 block">Verified Partner</strong>
+              </div>
+              <div class="p-3 rounded-2xl bg-blue-50/70 border border-blue-100">
+                <span class="text-[10px] font-bold text-blue-700 uppercase block">Thikana Protection</span>
+                <strong class="text-xs font-bold text-blue-900 mt-0.5 block">48-Hour Deposit Escrow &bull; Rs 0 Fee</strong>
+              </div>
+            </div>
+
+            <!-- ACTIONS -->
+            <div class="flex items-center gap-3 pt-2 border-t border-slate-100">
+              <button type="button" onclick="closeHostelDetailsModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+                Close
+              </button>
+              <button type="button" id="detailModalReserveBtn" onclick="reserveFromDetailsModal()" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-md transition flex items-center justify-center gap-1.5">
+                <i class="ph-bold ph-calendar-check"></i> Reserve Bed Now
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <!-- RESERVATION MODAL (IN-DASHBOARD BOOKING ENGINE) -->
       <div id="dashBookingModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
@@ -765,10 +849,33 @@
       document.getElementById('profileDropdown').classList.toggle('hidden');
     }
 
+    let recommendedHostelsCache = [];
+
     function handleTopSearch(e) {
       if (e.key === 'Enter') {
         const q = e.target.value.trim();
-        if (q) window.location.href = 'index.html?search=' + encodeURIComponent(q);
+        if (q) {
+          switchView('explore');
+          openSearchHostels(q);
+        }
+      }
+    }
+
+    async function openSearchHostels(searchQuery) {
+      currentSelectedUni = null;
+      document.getElementById('explore-uni-stage').classList.add('hidden');
+      document.getElementById('explore-hostels-stage').classList.remove('hidden');
+      document.getElementById('exploreHostelsHeaderTitle').innerText = 'Search Results for "' + searchQuery + '"';
+      document.getElementById('exploreHostelsHeaderSubtitle').innerText = 'Matching accommodations across Thikana';
+      const grid = document.getElementById('exploreHostelsListGrid');
+      grid.innerHTML = '<div class="col-span-full py-16 text-center text-slate-400 text-xs"><i class="ph-bold ph-spinner animate-spin text-2xl mb-2 text-blue-600 block"></i>Searching hostels...</div>';
+      try {
+        const res = await fetch(API_BASE + '/api/hostels?search=' + encodeURIComponent(searchQuery));
+        const json = await res.json();
+        currentLoadedHostels = (json && Array.isArray(json.data)) ? json.data : [];
+        renderExploreHostels();
+      } catch (err) {
+        grid.innerHTML = '<div class="col-span-full py-12 text-center text-rose-500 text-xs">Failed to search hostels.</div>';
       }
     }
 
@@ -812,9 +919,9 @@
             <i class="ph-bold ph-bed text-3xl mb-1 text-slate-300 block"></i>
             <p class="font-bold text-slate-700">You haven't made any bookings yet.</p>
             <p class="text-[11px] text-slate-400 mt-0.5">Explore verified hostels near your university with 48-Hour Escrow protection.</p>
-            <a href="index.html" class="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-700 transition">
+            <button type="button" onclick="switchView('explore')" class="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-700 transition">
               <i class="ph-bold ph-compass"></i> Explore Hostels
-            </a>
+            </button>
           </div>
         `;
         return;
@@ -826,6 +933,7 @@
         const isApproved = (s === 'approved' || s === 'confirmed');
         const isRejected = (s === 'rejected' || s === 'rejected_by_owner');
         const isCancelled = (s === 'cancelled' || s === 'cancelled_by_student');
+        const canCancel = isPending || isApproved;
 
         let badgeClass = 'bg-amber-50 text-amber-700 border-amber-200';
         let statusLabel = 'Pending Owner Approval';
@@ -843,9 +951,10 @@
 
         const img = b.hostelImage || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=400&q=80';
         const location = b.hostelAddress || 'Cantt, Lahore';
+        const bId = b.bookingId || b.id;
 
         return `
-          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition flex items-center justify-between gap-3 text-xs">
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div class="flex items-center gap-3 min-w-0">
               <img src="${img}" alt="${b.hostelName}" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0" onerror="this.src='https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=200&q=80'">
               <div class="min-w-0">
@@ -854,13 +963,20 @@
                   <span class="text-[9px] font-bold px-2 py-0.5 rounded-full border ${badgeClass}">${statusLabel}</span>
                 </div>
                 <p class="text-[11px] text-slate-500 truncate mt-0.5">${location}</p>
-                <span class="text-[10px] font-mono text-slate-400 block">${b.bookingId || b.id} &bull; Booked ${b.bookingDate || 'Recent'}</span>
+                <span class="text-[10px] font-mono text-slate-400 block">${bId} &bull; Booked ${b.bookingDate || 'Recent'}</span>
               </div>
             </div>
 
-            <a href="booking-details.html?id=${b.bookingId || b.id}" class="px-3 py-1.5 rounded-xl bg-white hover:bg-blue-600 hover:text-white border border-slate-200 text-blue-600 font-bold text-xs transition shrink-0 shadow-sm flex items-center gap-1">
-              <span>View Details</span> <i class="ph-bold ph-caret-right text-xs"></i>
-            </a>
+            <div class="flex items-center gap-2 shrink-0">
+              ${canCancel ? `
+                <button type="button" onclick="cancelStudentBooking('${bId}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 text-rose-600 font-bold text-xs transition flex items-center gap-1">
+                  <i class="ph-bold ph-x-circle text-xs"></i> <span>Cancel</span>
+                </button>
+              ` : ''}
+              <a href="booking-details.html?id=${bId}" class="px-3 py-1.5 rounded-xl bg-white hover:bg-blue-600 hover:text-white border border-slate-200 text-blue-600 font-bold text-xs transition shadow-sm flex items-center gap-1">
+                <span>View Details</span> <i class="ph-bold ph-caret-right text-xs"></i>
+              </a>
+            </div>
           </div>
         `;
       }).join('');
@@ -868,6 +984,7 @@
 
     // RENDER RECOMMENDED HOSTELS
     function renderRecommendedHostels(list) {
+      recommendedHostelsCache = Array.isArray(list) ? list : [];
       const container = document.getElementById('recommendedHostelsList');
       if (!list || list.length === 0) {
         container.innerHTML = '<div class="p-4 text-center text-slate-400 text-xs">No current recommendations.</div>';
@@ -876,21 +993,23 @@
 
       container.innerHTML = list.map(h => `
         <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition flex items-center justify-between gap-3 text-xs">
-          <div class="flex items-center gap-3 min-w-0">
+          <div class="flex items-center gap-3 min-w-0 cursor-pointer" onclick="openHostelDetailsModal('${h.id}')">
             <img src="${h.image}" alt="${h.name}" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0" onerror="this.src='https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=200&q=80'">
             <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
                 <h4 class="font-extrabold text-slate-900 truncate">${h.name}</h4>
-                ${h.isVerified ? '<span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-blue-100 text-blue-700">Verified</span>' : ''}
+                ${h.isVerified
+                  ? '<span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-blue-100 text-blue-700">Verified</span>'
+                  : '<span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-700">New Listing</span>'}
               </div>
               <p class="text-[11px] text-slate-500 truncate mt-0.5">${h.area}, ${h.city}</p>
               <span class="text-[11px] font-black text-slate-800">Rs ${Number(h.rent).toLocaleString()}/mo &bull; <strong class="text-emerald-600">${h.availableBeds} beds</strong></span>
             </div>
           </div>
 
-          <a href="index.html#hostel-${h.id}" class="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-600 font-bold text-xs transition shrink-0">
+          <button type="button" onclick="openHostelDetailsModal('${h.id}')" class="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-600 font-bold text-xs transition shrink-0">
             View Hostel
-          </a>
+          </button>
         </div>
       `).join('');
     }
@@ -964,9 +1083,9 @@
             <i class="ph-bold ph-bed text-3xl mb-1 text-slate-300 block"></i>
             <p class="font-bold text-slate-700">No ${currentFilter === 'all' ? '' : currentFilter} bookings found.</p>
             <p class="text-[11px] text-slate-400 mt-0.5">Explore verified hostels near your university.</p>
-            <a href="index.html" class="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-700 transition">
+            <button type="button" onclick="switchView('explore')" class="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-700 transition">
               <i class="ph-bold ph-compass"></i> Explore Hostels
-            </a>
+            </button>
           </div>
         `;
         return;
@@ -978,6 +1097,7 @@
         const isApproved = (s === 'approved' || s === 'confirmed');
         const isRejected = (s === 'rejected' || s === 'rejected_by_owner');
         const isCancelled = (s === 'cancelled' || s === 'cancelled_by_student');
+        const canCancel = isPending || isApproved;
 
         let badgeClass = 'bg-amber-50 text-amber-700 border-amber-200';
         let statusText = 'Pending Owner Approval';
@@ -998,6 +1118,7 @@
         const roomType = b.roomType || '2-Person Sharing (Standard)';
         const rent = Number(b.monthlyRent || b.rentAmount || 0).toLocaleString();
         const bookingDate = b.bookingDate || 'Recent';
+        const bId = b.bookingId || b.id;
 
         return `
           <div class="p-5 rounded-3xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition space-y-4">
@@ -1011,7 +1132,7 @@
                     <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${badgeClass}">
                       ${statusText}
                     </span>
-                    <span class="text-[11px] font-mono font-bold text-slate-400">ID: ${b.bookingId || b.id}</span>
+                    <span class="text-[11px] font-mono font-bold text-slate-400">ID: ${bId}</span>
                   </div>
 
                   <h3 class="text-base font-extrabold text-slate-900 truncate">${b.hostelName || 'Verified Property'}</h3>
@@ -1034,15 +1155,49 @@
                   <strong class="text-lg font-black text-slate-900">Rs. ${rent}</strong>
                 </div>
 
-                <a href="booking-details.html?id=${b.bookingId || b.id}" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
-                  <i class="ph-bold ph-eye"></i> View Details
-                </a>
+                <div class="flex items-center gap-2">
+                  ${canCancel ? `
+                    <button type="button" onclick="cancelStudentBooking('${bId}')" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 text-rose-600 text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                      <i class="ph-bold ph-x-circle"></i> Cancel Booking
+                    </button>
+                  ` : ''}
+                  <a href="booking-details.html?id=${bId}" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                    <i class="ph-bold ph-eye"></i> View Details
+                  </a>
+                </div>
               </div>
 
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    async function cancelStudentBooking(bookingId) {
+      if (!bookingId) return;
+      if (!confirm('Are you sure you want to cancel booking ' + bookingId + '?\nYour deposit refund will be initiated automatically under the 48-Hour Escrow policy.')) {
+        return;
+      }
+
+      try {
+        const res = await fetch(API_BASE + '/api/bookings/' + encodeURIComponent(bookingId) + '/cancel', {
+          method: 'POST',
+          credentials: 'include',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ reason: 'Cancelled by student from dashboard' })
+        });
+
+        const json = await res.json();
+        if (res.ok && json.success) {
+          alert('✅ ' + (json.message || 'Booking cancelled successfully.'));
+          await Promise.all([loadDashboardOverview(), loadStudentBookings()]);
+          initUniversitiesGrid(document.getElementById('uniSearchInput')?.value || '');
+        } else {
+          alert('❌ ' + (json.message || 'Could not cancel booking.'));
+        }
+      } catch (err) {
+        alert('Network error while cancelling booking. Please try again.');
+      }
     }
 
     // 5. PROFILE SAVE
@@ -1168,9 +1323,22 @@
     let currentLoadedHostels = [];
     let currentHostelFilterGender = 'all';
 
-    function initUniversitiesGrid(filterText = '') {
+    let liveAllHostelsCache = [];
+
+    async function initUniversitiesGrid(filterText = '') {
       const container = document.getElementById('universitiesDashboardGrid');
       if (!container) return;
+
+      // Sync live counts from backend /api/hostels when available
+      if (!filterText) {
+        try {
+          const res = await fetch(API_BASE + '/api/hostels');
+          if (res.ok) {
+            const json = await res.json();
+            liveAllHostelsCache = (json && Array.isArray(json.data)) ? json.data : [];
+          }
+        } catch (e) {}
+      }
 
       const q = (filterText || '').toLowerCase().trim();
       const list = UNIVERSITIES_CATALOG.filter(u => 
@@ -1182,7 +1350,16 @@
         return;
       }
 
-      container.innerHTML = list.map(u => `
+      container.innerHTML = list.map(u => {
+        const liveCount = liveAllHostelsCache.length > 0
+          ? liveAllHostelsCache.filter(h => {
+              const p = h.proximity?.primary?.toLowerCase() || '';
+              const others = Array.isArray(h.proximity?.otherUnis) ? h.proximity.otherUnis : [];
+              return p.includes(u.id.toLowerCase()) || others.some(o => o.toLowerCase().includes(u.id.toLowerCase()));
+            }).length
+          : u.count;
+
+        return `
         <div onclick="openUniversityHostels('${u.id}', '${u.name} (${u.area})')" class="bg-white rounded-2xl p-4 border border-slate-200/80 hover:border-blue-400 hover:shadow-md transition cursor-pointer flex flex-col justify-between group">
           <div class="flex items-start gap-3">
             <div class="w-12 h-12 rounded-2xl ${u.color} border flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
@@ -1192,7 +1369,7 @@
               <h3 class="font-extrabold text-sm text-slate-900 group-hover:text-blue-600 transition truncate">${u.name}</h3>
               <p class="text-[11px] text-slate-500 truncate">${u.area}</p>
               <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700">
-                ${u.count} Hostels Available
+                ${liveCount} Hostels Available
               </span>
             </div>
           </div>
@@ -1201,7 +1378,8 @@
             <i class="ph-bold ph-arrow-right text-xs group-hover:translate-x-1 transition"></i>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function filterUniversitiesList() {
@@ -1215,19 +1393,23 @@
       document.getElementById('explore-uni-stage').classList.add('hidden');
       document.getElementById('explore-hostels-stage').classList.remove('hidden');
 
-      document.getElementById('exploreHostelsHeaderTitle').innerText = 'Hostels Near ' + (uniDisplay || uniId);
-      document.getElementById('exploreHostelsHeaderSubtitle').innerText = 'Verified student accommodations near ' + uniId + ' with verified space';
+      const isAll = (!uniId || uniId === 'all');
+      document.getElementById('exploreHostelsHeaderTitle').innerText = isAll ? 'All Listed Student Hostels' : ('Hostels Near ' + (uniDisplay || uniId));
+      document.getElementById('exploreHostelsHeaderSubtitle').innerText = isAll
+        ? 'Showing all available student accommodations across Lahore, Islamabad & Karachi'
+        : ('Verified student accommodations near ' + uniId + ' with open beds');
 
       const grid = document.getElementById('exploreHostelsListGrid');
       grid.innerHTML = `
         <div class="col-span-full py-16 text-center text-slate-400 text-xs">
           <i class="ph-bold ph-spinner animate-spin text-2xl mb-2 text-blue-600 block"></i>
-          Loading hostels near ${uniId}...
+          Loading hostels...
         </div>
       `;
 
       try {
-        const res = await fetch(API_BASE + '/api/hostels?uni=' + encodeURIComponent(uniId));
+        const url = isAll ? (API_BASE + '/api/hostels') : (API_BASE + '/api/hostels?uni=' + encodeURIComponent(uniId));
+        const res = await fetch(url);
         const json = await res.json();
         currentLoadedHostels = (json && Array.isArray(json.data)) ? json.data : (Array.isArray(json) ? json : []);
         renderExploreHostels();
@@ -1275,14 +1457,15 @@
 
       grid.innerHTML = list.map(h => {
         const img = (h.images && h.images[0]) ? h.images[0] : 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80';
-        const walk = h.proximity?.walkMinutes ? `${h.proximity.walkMinutes} min walk to ${currentSelectedUni || 'campus'}` : (h.area || h.city || '');
+        const imgCount = Array.isArray(h.images) ? h.images.length : 1;
+        const walk = h.proximity?.walkMinutes ? `${h.proximity.walkMinutes} min walk to ${h.proximity.primary || currentSelectedUni || 'campus'}` : (h.area || h.city || '');
         const beds = h.availableBeds !== undefined ? h.availableBeds : 3;
         const genderColor = (h.gender === 'Girls') ? 'bg-pink-100 text-pink-700' : 'bg-blue-100 text-blue-700';
 
         return `
           <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-md transition">
-            <div class="relative h-44 bg-slate-100 overflow-hidden">
-              <img src="${img}" alt="${h.name}" class="w-full h-full object-cover">
+            <div class="relative h-44 bg-slate-100 overflow-hidden cursor-pointer" onclick="openHostelDetailsModal('${h.id}')">
+              <img src="${img}" alt="${h.name}" class="w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80'">
               <div class="absolute top-3 left-3 flex items-center gap-1.5">
                 <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase ${genderColor} shadow-sm">
                   ${h.gender || 'Boys'}
@@ -1291,7 +1474,8 @@
                   <i class="ph-bold ph-bed text-blue-600"></i> ${beds} beds open
                 </span>
               </div>
-              <div class="absolute top-3 right-3">
+              <div class="absolute top-3 right-3 flex items-center gap-1.5">
+                ${imgCount > 1 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/75 text-white backdrop-blur-sm"><i class="ph-bold ph-images"></i> ${imgCount}</span>` : ''}
                 <span class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs shadow-md" title="Verified Hostel">
                   <i class="ph-bold ph-check"></i>
                 </span>
@@ -1299,28 +1483,122 @@
             </div>
 
             <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
-              <div>
-                <h3 class="font-black text-base text-slate-900 tracking-tight leading-snug">${h.name}</h3>
+              <div class="cursor-pointer" onclick="openHostelDetailsModal('${h.id}')">
+                <h3 class="font-black text-base text-slate-900 tracking-tight leading-snug hover:text-blue-600 transition">${h.name}</h3>
                 <p class="text-xs text-slate-500 flex items-center gap-1 mt-1">
                   <i class="ph-bold ph-map-pin text-blue-600"></i>
                   <span>${walk}</span>
                 </p>
               </div>
 
-              <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+              <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                 <div>
                   <span class="text-[10px] text-slate-400 uppercase font-bold block">Monthly Rent</span>
                   <strong class="text-base font-black text-slate-900">Rs ${Number(h.rent || 20000).toLocaleString()}</strong>
                 </div>
-                <button onclick="openDashBookingModal('${h.id}', '${String(h.name || '').replace(/'/g, '')}', '${String(h.area || h.city || '').replace(/'/g, '')}', ${h.rent || 20000})" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-sm transition flex items-center gap-1.5">
-                  <span>Reserve Bed</span>
-                  <i class="ph-bold ph-arrow-right text-xs"></i>
-                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="openHostelDetailsModal('${h.id}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition flex items-center gap-1">
+                    <i class="ph-bold ph-eye text-xs"></i> Details
+                  </button>
+                  <button type="button" onclick="openDashBookingModal('${h.id}', '${String(h.name || '').replace(/'/g, '')}', '${String(h.area || h.city || '').replace(/'/g, '')}', ${h.rent || 20000})" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-sm transition flex items-center gap-1">
+                    <span>Reserve</span>
+                    <i class="ph-bold ph-arrow-right text-xs"></i>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    // HOSTEL DETAILS MODAL
+    let currentDetailModalHostel = null;
+
+    async function openHostelDetailsModal(hostelId) {
+      let hostel = currentLoadedHostels.find(h => h.id === hostelId)
+        || recommendedHostelsCache.find(h => h.id === hostelId)
+        || liveAllHostelsCache.find(h => h.id === hostelId)
+        || null;
+
+      try {
+        const res = await fetch(API_BASE + '/api/hostels/' + encodeURIComponent(hostelId));
+        if (res.ok) {
+          const json = await res.json();
+          if (json && json.data) hostel = json.data;
+        }
+      } catch (e) {}
+
+      if (!hostel) {
+        alert('Could not load hostel details. Please try again.');
+        return;
+      }
+
+      currentDetailModalHostel = hostel;
+      const fallbackImg = 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80';
+      const imgs = (Array.isArray(hostel.images) && hostel.images.length > 0)
+        ? hostel.images
+        : [hostel.image || fallbackImg];
+
+      document.getElementById('detailModalMainImg').src = imgs[0] || fallbackImg;
+      document.getElementById('detailModalThumbs').innerHTML = imgs.map((src, i) => `
+        <img src="${src}" onclick="setDetailModalMainPhoto('${src.replace(/'/g, '')}')" class="w-16 h-12 rounded-xl object-cover border-2 ${i === 0 ? 'border-blue-600' : 'border-slate-200'} cursor-pointer hover:opacity-90 shrink-0" onerror="this.src='${fallbackImg}'">
+      `).join('');
+
+      document.getElementById('detailModalHostelName').innerText = hostel.name || 'Student Hostel';
+      document.getElementById('detailModalHostelLocation').innerText = hostel.address || `${hostel.area || 'Johar Town'}, ${hostel.city || 'Lahore'}`;
+      const proxText = hostel.proximity?.primary
+        ? `${hostel.proximity.walkMinutes || 5} min walk to ${hostel.proximity.primary}`
+        : `Convenient campus access (${hostel.city || 'Lahore'})`;
+      document.getElementById('detailModalProximity').innerHTML = `<i class="ph-bold ph-graduation-cap"></i> <span>${proxText}</span>`;
+
+      document.getElementById('detailModalGenderBadge').innerText = hostel.gender || 'Boys';
+      document.getElementById('detailModalGenderBadge').className = (hostel.gender === 'Girls')
+        ? 'px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-pink-600 text-white shadow'
+        : 'px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-blue-600 text-white shadow';
+
+      const isAuditDone = hostel.verificationScore >= 75 || hostel.inspectionStatus === 'inspected' || (hostel.inspectionStatus !== 'pending_inspection' && hostel.status === 'approved');
+      document.getElementById('detailModalVerifiedBadge').innerHTML = isAuditDone
+        ? '<i class="ph-bold ph-shield-check"></i> Thikana Verified'
+        : '<i class="ph-bold ph-clock"></i> Listed &bull; Inspection Pending';
+
+      const beds = hostel.availableBeds !== undefined ? hostel.availableBeds : 3;
+      document.getElementById('detailModalBedsBadge').innerText = `${beds} Beds Open`;
+
+      const rentVal = Number(hostel.rent || 20000);
+      const depositVal = Number(hostel.deposit || Math.round(rentVal * 0.5));
+      document.getElementById('detailModalRent').innerText = 'Rs ' + rentVal.toLocaleString();
+      document.getElementById('detailModalDeposit').innerText = 'Deposit: Rs ' + depositVal.toLocaleString();
+
+      document.getElementById('detailModalDescription').innerText = hostel.description || 'Verified student accommodation with 48-Hour Deposit Escrow and zero brokerage fee.';
+
+      const amenitiesList = Array.isArray(hostel.amenities) && hostel.amenities.length > 0
+        ? hostel.amenities
+        : ['WiFi', '24/7 Backup', 'Security'];
+      document.getElementById('detailModalAmenities').innerHTML = amenitiesList.map(a => `
+        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold text-[11px]">${a}</span>
+      `).join('');
+
+      const contactPhone = hostel.ownerPhone || hostel.owner?.phone || hostel.warden?.phone || 'Available after reservation';
+      const contactName = hostel.ownerName || hostel.owner?.name || hostel.warden?.name || 'Hostel Management';
+      document.getElementById('detailModalContact').innerText = `${contactName} (${contactPhone})`;
+
+      document.getElementById('dashHostelDetailModal').classList.remove('hidden');
+    }
+
+    function setDetailModalMainPhoto(src) {
+      document.getElementById('detailModalMainImg').src = src;
+    }
+
+    function closeHostelDetailsModal() {
+      document.getElementById('dashHostelDetailModal').classList.add('hidden');
+    }
+
+    function reserveFromDetailsModal() {
+      if (!currentDetailModalHostel) return;
+      const h = currentDetailModalHostel;
+      closeHostelDetailsModal();
+      openDashBookingModal(h.id, h.name || 'Student Hostel', h.area || h.city || 'Lahore', h.rent || 20000);
     }
 
     // DASHBOARD RESERVATION MODAL
@@ -1417,6 +1695,7 @@
           // Refresh overview and bookings
           loadDashboardOverview();
           loadStudentBookings();
+          initUniversitiesGrid(document.getElementById('uniSearchInput')?.value || '');
           switchView('bookings');
         } else {
           alert('Booking error: ' + (data.message || 'Could not submit reservation.'));

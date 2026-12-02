@@ -311,7 +311,13 @@
 
     function getAuthHeaders() {
       const headers = { 'Content-Type': 'application/json' };
-      const token = localStorage.getItem('thakana_jwt_token');
+      let token = localStorage.getItem('thakana_jwt_token');
+      if (!token) {
+        try {
+          const u = JSON.parse(localStorage.getItem('thakana_user') || localStorage.getItem('thakana_auth_user') || 'null');
+          if (u && u.token) token = u.token;
+        } catch (e) {}
+      }
       if (token) headers['Authorization'] = 'Bearer ' + token;
       return headers;
     }
@@ -445,8 +451,9 @@
 
     async function handleCancelThisBooking() {
       if (!currentBooking) return;
-      const reason = prompt('Please specify cancellation reason (e.g. Change in university, schedule conflict):', 'Schedule change');
-      if (!reason) return;
+      if (!confirm('Are you sure you want to cancel this reservation?\nYour deposit will be refunded under our 48-Hour Escrow Policy.')) return;
+      const reasonInput = prompt('Optional: Specify cancellation reason:', 'Schedule change');
+      const reason = (reasonInput && reasonInput.trim()) ? reasonInput.trim() : 'Cancelled by student';
 
       const btn = document.getElementById('btnCancelBooking');
       btn.disabled = true;

@@ -656,16 +656,27 @@ app.get('/api/auth/session', (req, res) => {
 
 // GET /api/user/my-bookings - Student views ONLY their own bookings (IDOR protected)
 
+// Shared ownership helper for student booking endpoints
+function isStudentBookingOwner(booking, user) {
+  if (!booking || !user) return false;
+  if (booking.userId === user.id) return true;
+  const cleanPhone = user.phone ? normalizePakPhone(user.phone) : '';
+  const cleanEmail = user.email ? user.email.toLowerCase() : '';
+  const isPhoneMatch = !!(cleanPhone && booking.studentPhone && normalizePakPhone(booking.studentPhone) === cleanPhone);
+  const isEmailMatch = !!(cleanEmail && booking.studentEmail && booking.studentEmail.toLowerCase() === cleanEmail);
+  return isPhoneMatch || isEmailMatch;
+}
+
 // GET /api/student/dashboard-overview - Aggregated statistics & recommended hostels for Student Dashboard
 app.get('/api/student/dashboard-overview', authenticate, authorize('student', 'user'), (req, res) => {
   const bookings = readJson(BOOKINGS_FILE);
   const hostels = readJson(HOSTELS_FILE);
 
-  // Strictly isolate to authenticated student's own bookings: booking.userId === req.user.id
-  const myBookings = bookings.filter(b => b.userId === req.user.id);
+  // Isolate to authenticated student's own bookings
+  const myBookings = bookings.filter(b => isStudentBookingOwner(b, req.user));
 
   // Sort by most recent booking date
-  myBookings.sort((a, b) => new Date(b.bookingDate || b.createdAt || 0) - new Date(a.bookingDate || a.createdAt || 0));
+  myBookings.sort((a, b) => new Date(b.createdAt || b.bookingDate || 0) - new Date(a.createdAt || a.bookingDate || 0));
 
   const total = myBookings.length;
   const pending = myBookings.filter(b => b.status === 'pending' || b.status === 'pending_owner_approval').length;
@@ -674,10 +685,12 @@ app.get('/api/student/dashboard-overview', authenticate, authorize('student', 'u
 
   const recentBookings = myBookings.slice(0, 3);
 
-  // Recommended Hostels: approved, available beds > 0, not full
+  // Recommended Hostels: approved, available beds > 0, not full (newest registered properties prioritized first)
   const recommended = hostels
-    .filter(h => (h.status === 'approved' || !h.status) && (Number(h.availableBeds) > 0) && !h.isFull)
-    .slice(0, 4)
+    .filter(h => (h.status === 'approved' || !h.status) && (Number(h.availableBeds) > 0) && !h.isFull && !h.isArchived && !h.isRemoved)
+    .slice()
+    .reverse()
+    .slice(0, 6)
     .map(h => ({
       id: h.id,
       name: h.name,
@@ -689,7 +702,12 @@ app.get('/api/student/dashboard-overview', authenticate, authorize('student', 'u
       availableBeds: h.availableBeds,
       rating: h.rating || 4.8,
       reviewCount: h.reviewCount || 12,
-      isVerified: (h.rating >= 4.5 || h.status === 'approved'),
+      isVerified: (h.verificationScore >= 75 || h.inspectionStatus === 'inspected' || (h.status === 'approved' && h.inspectionStatus !== 'pending_inspection')),
+      inspectionStatus: h.inspectionStatus || 'verified',
+      proximity: h.proximity || null,
+      amenities: h.amenities || [],
+      description: h.description || '',
+      images: Array.isArray(h.images) ? h.images : [],
       image: (h.images && h.images[0]) || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80'
     }));
 
@@ -717,15 +735,7 @@ app.get('/api/user/my-bookings', authenticate, authorize('student', 'admin'), (r
     }
   } else {
     // Strictly isolate to authenticated student's own bookings!
-    const cleanPhone = req.user.phone ? normalizePakPhone(req.user.phone) : '';
-    const cleanEmail = req.user.email ? req.user.email.toLowerCase() : '';
-
-    userBookings = bookings.filter(b => {
-      const isIdMatch = (b.userId === req.user.id);
-      const isPhoneMatch = cleanPhone && b.studentPhone && (normalizePakPhone(b.studentPhone) === cleanPhone);
-      const isEmailMatch = cleanEmail && b.studentEmail && (b.studentEmail.toLowerCase() === cleanEmail);
-      return isIdMatch || isPhoneMatch || isEmailMatch;
-    });
+    userBookings = bookings.filter(b => isStudentBookingOwner(b, req.user));
   }
 
   return res.json({
@@ -753,8 +763,7 @@ app.get('/api/bookings/:id', authenticate, (req, res) => {
 
   // Student can view only their own booking
   if (req.user.role === 'student' || req.user.role === 'user') {
-    // Strict ownership rule: booking.userId === req.user.id
-    if (booking.userId !== req.user.id) {
+    if (!isStudentBookingOwner(booking, req.user)) {
       logAction('IDOR_VIOLATION_ATTEMPT', `Student ${req.user.id} tried to view booking ${id} belonging to ${booking.userId}`, req.user.name);
       return res.status(403).json({ success: false, message: 'Access denied: You do not own this booking.' });
     }
@@ -765,7 +774,7 @@ app.get('/api/bookings/:id', authenticate, (req, res) => {
   if (req.user.role === 'owner') {
     const hostels = readJson(HOSTELS_FILE);
     const hostel = hostels.find(h => h.id === booking.hostelId);
-    if (!hostel || hostel.ownerId !== req.user.id) {
+    if (!hostel || (hostel.ownerId !== req.user.id && (!hostel.ownerPhone || normalizePakPhone(hostel.ownerPhone) !== normalizePakPhone(req.user.phone)))) {
       return res.status(403).json({ success: false, message: 'Access denied: You do not own the property for this booking.' });
     }
     return res.json({ success: true, booking });
@@ -775,7 +784,7 @@ app.get('/api/bookings/:id', authenticate, (req, res) => {
 });
 
 // POST /api/bookings/:id/cancel - Student cancels booking according to policy (IDOR protected)
-app.post('/api/bookings/:id/cancel', authenticate, authorize('student', 'admin'), (req, res) => {
+app.post('/api/bookings/:id/cancel', authenticate, authorize('student', 'user', 'admin'), (req, res) => {
   const { id } = req.params;
   const { reason = 'Cancelled by student' } = req.body || {};
   const bookings = readJson(BOOKINGS_FILE);
@@ -786,23 +795,36 @@ app.post('/api/bookings/:id/cancel', authenticate, authorize('student', 'admin')
   }
 
   // IDOR check: Student can cancel ONLY their own booking
-  if (req.user.role !== 'admin') {
-    const cleanPhone = req.user.phone ? normalizePakPhone(req.user.phone) : '';
-    const isOwner = (booking.userId === req.user.id) ||
-                    (cleanPhone && booking.studentPhone && normalizePakPhone(booking.studentPhone) === cleanPhone);
-    if (!isOwner) {
-      logAction('IDOR_VIOLATION_ATTEMPT', `User ${req.user.id} tried to cancel booking ${id} belonging to ${booking.studentName}`, req.user.name);
-      return res.status(403).json({ success: false, message: 'Access denied: You do not own this booking.' });
-    }
+  if (req.user.role !== 'admin' && !isStudentBookingOwner(booking, req.user)) {
+    logAction('IDOR_VIOLATION_ATTEMPT', `User ${req.user.id} tried to cancel booking ${id} belonging to ${booking.studentName}`, req.user.name);
+    return res.status(403).json({ success: false, message: 'Access denied: You do not own this booking.' });
+  }
+
+  const currentStatus = (booking.status || '').toLowerCase();
+  if (currentStatus === 'cancelled' || currentStatus === 'cancelled_by_student') {
+    return res.status(400).json({ success: false, message: 'This booking is already cancelled.' });
   }
 
   booking.status = 'cancelled_by_student';
   booking.cancellationReason = reason;
   booking.cancelledAt = new Date().toISOString();
+  booking.updatedAt = new Date().toISOString();
   booking.escrowStatus = 'Refund Initiated (48-Hour Escrow Policy)';
 
+  // Restore bed capacity on the associated hostel
+  const hostels = readJson(HOSTELS_FILE);
+  const hostel = hostels.find(h => h.id === booking.hostelId);
+  if (hostel) {
+    hostel.availableBeds = (Number(hostel.availableBeds) || 0) + 1;
+    hostel.isFull = false;
+    if (hostel.status === 'fully_occupied') {
+      hostel.status = 'approved';
+    }
+    writeJson(HOSTELS_FILE, hostels);
+  }
+
   writeJson(BOOKINGS_FILE, bookings);
-  logAction('BOOKING_CANCELLED', `Booking ${id} cancelled. Escrow refund triggered.`, req.user.name);
+  logAction('BOOKING_CANCELLED', `Booking ${id} cancelled. Escrow refund triggered and bed inventory restored.`, req.user.name);
 
   return res.json({
     success: true,
@@ -946,7 +968,7 @@ app.get('/api/inspector/assigned-hostels', authenticate, authorize('inspector', 
   let assigned = [];
 
   if (req.user.role === 'admin') {
-    assigned = hostels.filter(h => h.status === 'pending_inspection');
+    assigned = hostels.filter(h => h.status === 'pending_inspection' || h.inspectionStatus === 'pending_inspection');
   } else {
     assigned = hostels.filter(h => {
       const matchId = (h.assignedInspectorId === req.user.id);
@@ -954,7 +976,7 @@ app.get('/api/inspector/assigned-hostels', authenticate, authorize('inspector', 
         h.inspectionRequest.assignedInspectorId === req.user.id ||
         (h.inspectionRequest.inspectionAssignedTo && h.inspectionRequest.inspectionAssignedTo.includes(req.user.name))
       );
-      return (matchId || matchReq) && (h.status === 'pending_inspection' || h.status === 'inspected');
+      return (matchId || matchReq) && (h.status === 'pending_inspection' || h.inspectionStatus === 'pending_inspection' || h.status === 'inspected');
     });
   }
 
@@ -1124,6 +1146,9 @@ app.get('/api/hostels', (req, res) => {
     if (beds <= 0) return false;
     return h.status === 'approved' || (!h.status && (h.verificationScore || 0) >= 80);
   });
+
+  // Prioritize newest owner-listed hostels first so newly registered properties are immediately discoverable
+  hostels = hostels.slice().reverse();
 
   if (city && city !== 'all') {
     const c = city.toLowerCase().trim();
@@ -1576,7 +1601,8 @@ app.post('/api/owner/register-hostel', optionalAuthenticate, (req, res) => {
     reviewCount: 0,
     verificationScore: null,
     verifiedDate: null,
-    status: 'pending_inspection', // STAGE: PENDING INSPECTION
+    status: 'approved', // Immediately visible to students on marketplace
+    inspectionStatus: 'pending_inspection', // Track physical inspection queue for Inspector/Admin
     images: cleanImages.length > 0 ? cleanImages : [defaultPhoto],
     sensoryMetrics: {
       waterTdsPpm: null,
@@ -1626,7 +1652,7 @@ app.post('/api/owner/register-hostel', optionalAuthenticate, (req, res) => {
 
   res.status(201).json({
     success: true,
-    message: 'Hostel registered successfully! Status is set to "Pending Inspection". Thikana Field Team has been notified.',
+    message: 'Hostel registered successfully and is now live on the Student Dashboard! Physical inspection is scheduled with Thikana Field Team.',
     hostel: newHostel
   });
 });
@@ -1827,7 +1853,8 @@ app.post('/api/audit-submit', authenticate, authorize('inspector', 'admin'), ver
       generatorLoad: generatorLoadVerified ? 'Heavy Generator (Full AC Load Verified)' : 'UPS Backup Only'
     };
     
-    // Transition status to "inspected" (awaiting admin approval) if it was pending
+    matchedHostel.inspectionStatus = 'inspected';
+    // Transition status to "inspected" if it was pending_inspection
     if (matchedHostel.status === 'pending_inspection') {
       matchedHostel.status = 'inspected';
     }
